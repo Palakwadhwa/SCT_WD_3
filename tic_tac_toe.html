@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe on Canvas</title>
+    <style>
+        /* CSS styles are embedded directly in the HTML file */
+        body {
+            background-color: #1a1a1a;
+            color: #eaeaea;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            color: #00bcd4;
+        }
+
+        canvas {
+            background-color: #2c2c2c;
+            border: 2px solid #00bcd4;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0, 188, 212, 0.5);
+        }
+
+        #status {
+            font-size: 1.5rem;
+            margin-top: 20px;
+            height: 30px; /* Reserve space to prevent layout shift */
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 5px;
+            background-color: #ff4081;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #f50057;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Tic-Tac-Toe (Canvas)</h1>
+    <canvas id="tic-tac-toe-canvas" width="300" height="300"></canvas>
+    <div id="status">Player X's turn</div>
+    <button id="reset-button">Reset Game</button>
+
+    <script>
+        // JavaScript logic is embedded directly in the HTML file
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('tic-tac-toe-canvas');
+            const ctx = canvas.getContext('2d');
+            const statusDisplay = document.getElementById('status');
+            const resetButton = document.getElementById('reset-button');
+
+            const size = 300;
+            const gridSize = size / 3;
+            let board = ['', '', '', '', '', '', '', '', ''];
+            let currentPlayer = 'X';
+            let isGameActive = true;
+
+            const winningConditions = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                [0, 4, 8], [2, 4, 6]
+            ];
+            
+            // --- Drawing Functions ---
+
+            function drawGrid() {
+                ctx.strokeStyle = '#00bcd4';
+                ctx.lineWidth = 4;
+                
+                // Vertical lines
+                for (let i = 1; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(gridSize * i, 0);
+                    ctx.lineTo(gridSize * i, size);
+                    ctx.stroke();
+                }
+
+                // Horizontal lines
+                for (let i = 1; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, gridSize * i);
+                    ctx.lineTo(size, gridSize * i);
+                    ctx.stroke();
+                }
+            }
+
+            function drawX(x, y) {
+                ctx.strokeStyle = '#ff4081'; // Pink for X
+                ctx.lineWidth = 5;
+                const offset = 20;
+
+                ctx.beginPath();
+                ctx.moveTo(x + offset, y + offset);
+                ctx.lineTo(x + gridSize - offset, y + gridSize - offset);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(x + gridSize - offset, y + offset);
+                ctx.lineTo(x + offset, y + gridSize - offset);
+                ctx.stroke();
+            }
+
+            function drawO(x, y) {
+                ctx.strokeStyle = '#39ff14'; // Neon Green for O
+                ctx.lineWidth = 5;
+                const radius = gridSize / 2 - 20;
+                const centerX = x + gridSize / 2;
+                const centerY = y + gridSize / 2;
+
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+                ctx.stroke();
+            }
+            
+            function drawBoard() {
+                ctx.clearRect(0, 0, size, size);
+                drawGrid();
+                board.forEach((mark, index) => {
+                    const col = index % 3;
+                    const row = Math.floor(index / 3);
+                    const x = col * gridSize;
+                    const y = row * gridSize;
+
+                    if (mark === 'X') {
+                        drawX(x, y);
+                    } else if (mark === 'O') {
+                        drawO(x, y);
+                    }
+                });
+            }
+
+            // --- Game Logic ---
+
+            function handleResultValidation() {
+                let roundWon = false;
+                for (let i = 0; i < winningConditions.length; i++) {
+                    const [a, b, c] = winningConditions[i];
+                    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                        roundWon = true;
+                        break;
+                    }
+                }
+
+                if (roundWon) {
+                    statusDisplay.innerHTML = `Player ${currentPlayer} Wins! 🎉`;
+                    isGameActive = false;
+                    return;
+                }
+
+                if (!board.includes('')) {
+                    statusDisplay.innerHTML = 'Game is a Tie! 🤝';
+                    isGameActive = false;
+                }
+            }
+
+            function handlePlayerTurn(clickedIndex) {
+                if (board[clickedIndex] !== '' || !isGameActive) {
+                    return;
+                }
+
+                board[clickedIndex] = currentPlayer;
+                drawBoard();
+                handleResultValidation();
+
+                if (isGameActive) {
+                    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                    statusDisplay.innerHTML = `Player ${currentPlayer}'s turn`;
+                }
+            }
+            
+            function resetGame() {
+                board = ['', '', '', '', '', '', '', '', ''];
+                currentPlayer = 'X';
+                isGameActive = true;
+                statusDisplay.innerHTML = `Player ${currentPlayer}'s turn`;
+                drawBoard();
+            }
+
+            // --- Event Listeners ---
+
+            canvas.addEventListener('click', (event) => {
+                if (!isGameActive) return;
+
+                const rect = canvas.getBoundingClientRect();
+                const x = event.clientX - rect.left;
+                const y = event.clientY - rect.top;
+
+                const col = Math.floor(x / gridSize);
+                const row = Math.floor(y / gridSize);
+                const index = row * 3 + col;
+
+                handlePlayerTurn(index);
+            });
+
+            resetButton.addEventListener('click', resetGame);
+
+            // Initial game draw
+            drawBoard();
+        });
+    </script>
+</body>
+</html>
